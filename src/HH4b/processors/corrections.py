@@ -244,10 +244,13 @@ def get_scale_weights(events):
 class JECs:
     def __init__(self, year):
         # TODO: add more years when available
-        if year in ["2022", "2022EE", "2023", "2023BPix", "2024", "2025"]:
+        # if year in ["2022", "2022EE", "2023", "2023BPix", "2024", "2025"]:
+        if year in ["2022", "2022EE", "2023", "2023BPix", "2025"]:
             jec_compiled = package_path + "/corrections/jec_compiled.pkl.gz"
         elif year in ["2016", "2016APV", "2017", "2018"]:
             jec_compiled = package_path + "/corrections/jec_compiled_run2.pkl.gz"
+        elif year in ["2024"]:
+            jec_compiled = package_path + "/corrections/jec_compiled_update.pkl.gz"
         else:
             jec_compiled = None
 
