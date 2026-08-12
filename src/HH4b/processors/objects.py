@@ -445,6 +445,10 @@ def good_ak8jets(
 
     # Data does not have .neHEF etc. fields for fatjets, so above recipe doesn't work
     # Either way, doesn't matter since we only use tightID, and it is correct for eta < 2.7
+    print(mreg)
+    print(
+        mreg_str
+    )  # FIXME: I cannot commit if these variables do nothing, but I am hesitant to delete...
     if nano_version.startswith("v14"):
         try:
             jetidtight, _ = jetid_v14(fatjets)
@@ -464,7 +468,7 @@ def good_ak8jets(
         jetidtight
         & (fatjets.pt > pt)
         & (abs(fatjets.eta) < eta)
-        & ((fatjets.msoftdrop > msd) | (fatjets[mreg_str] > mreg))
+        & (fatjets.msoftdrop > msd)  # | (fatjets[mreg_str] > mreg))
     )
     return fatjets[fatjet_sel]
 

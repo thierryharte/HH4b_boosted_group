@@ -375,6 +375,7 @@ class bbbbSkimmer(SkimmerABC):
             "BadPFMuonDzFilter",
             "eeBadScFilter",
             "hfNoisyHitsFilter",
+            "ecalBadCalibFilter",
             "eeBadScFilter",
         ]
 
@@ -666,6 +667,7 @@ class bbbbSkimmer(SkimmerABC):
                 events_met["MetUnclustEnUpDeltaY"] = deltaY_up - deltaY_nom
             else:
                 raise AttributeError("Neither 'MET' nor 'PuppiMET' attribute found in events.")
+            met_raw = events_met
             met = JEC_loader.met_factory.build(events_met, jets, {}) if isData else events_met
         else:
             if hasattr(events, "MET"):
@@ -852,12 +854,14 @@ class bbbbSkimmer(SkimmerABC):
 
         # Event variables
         met_pt = met.pt
+        met_raw_pt = met_raw.pt
         eventVars = {
             key: events[val].to_numpy()
             for key, val in self.skim_vars["Event"].items()
             if key in events.fields
         }
         eventVars["MET_pt"] = met_pt.to_numpy()
+        eventVars["MET_raw_pt"] = met_raw_pt.to_numpy()
         eventVars["ht"] = ht.to_numpy()
         eventVars["nJets"] = ak.sum(jets_sel, axis=1).to_numpy()
         eventVars["nFatJets"] = ak.num(fatjets).to_numpy()
@@ -1054,17 +1058,16 @@ class bbbbSkimmer(SkimmerABC):
 
             if self._region == "signal":
                 # >=1 bb AK8 jets (ordered by TXbb) with TXbb > 0.8
-                txbb0_cut = (
-                    bbFatJetVars[f"bbFatJet{txbb_str}"] >= self.preselection[self.txbb]
-                ) | (bbFatJetVars["bbFatJetPNetTXbbLegacy"] >= self.preselection[self.txbb])
-                if "bbFatJetParTTXbb" in bbFatJetVars:
-                    txbb0_cut = txbb0_cut | (
-                        bbFatJetVars["bbFatJetParTTXbb"] >= self.preselection[self.txbb]
-                    )
-                if "bbFatJetParT3TXbb" in bbFatJetVars:
-                    txbb0_cut = txbb0_cut | (
-                        bbFatJetVars["bbFatJetParT3TXbb"] >= self.preselection[self.txbb]
-                    )
+                txbb0_cut = bbFatJetVars[f"bbFatJet{txbb_str}"] >= self.preselection[self.txbb]
+                # | (bbFatJetVars["bbFatJetPNetTXbbLegacy"] >= self.preselection[self.txbb])
+                # if "bbFatJetParTTXbb" in bbFatJetVars:
+                #     txbb0_cut = txbb0_cut | (
+                #         bbFatJetVars["bbFatJetParTTXbb"] >= self.preselection[self.txbb]
+                #     )
+                # if "bbFatJetParT3TXbb" in bbFatJetVars:
+                #     txbb0_cut = txbb0_cut | (
+                #         bbFatJetVars["bbFatJetParT3TXbb"] >= self.preselection[self.txbb]
+                #     )
 
                 cut_txbb = (
                     np.sum(
@@ -1331,6 +1334,7 @@ class bbbbSkimmer(SkimmerABC):
                 key_map("HHmass"): hh.mass,
                 # met in the event
                 key_map("MET"): met_pt,
+                # key_map("MET_RAW"): met_raw_pt,
                 # fatjet tau32
                 key_map("H1T32"): bbFatJetVars[key_map("bbFatJetTau3OverTau2")][:, 0],
                 key_map("H2T32"): bbFatJetVars[key_map("bbFatJetTau3OverTau2")][:, 1],
@@ -1374,5 +1378,7 @@ class bbbbSkimmer(SkimmerABC):
             bdtVars[f"bdt_score_vbf{jlabel}"] = preds[:, 1] / (
                 preds[:, 1] + preds[:, 2] + weight_ttbar * preds[:, 3]
             )
+        for col_name in bdt_events.columns:
+            bdtVars[col_name] = bdt_events[col_name].to_numpy()
 
         return bdtVars
